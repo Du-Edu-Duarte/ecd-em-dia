@@ -136,6 +136,14 @@ O login precisa do `js/firebase-config.js` preenchido. Sem ele, o sistema mostra
 - Quem trava de verdade é o `firestore.rules` (campo `plano.travaEm`): depois dessa data o professor não lê nem grava nada, e vê a tela "Seu plano venceu" com o contato de `contatoECD`.
 - Conta sem plano não tem prazo (cortesia). Mudou o `firestore.rules`? Publique de novo no console do Firebase.
 
+## Demonstração sem cadastro (`demo/`)
+
+- Endereço: `https://du-edu-duarte.github.io/ecd-em-dia/demo/`. Abre direto, sem login, para mostrar o sistema a um cliente.
+- Usa as mesmas telas e regras do sistema real. Só troca o Firebase por uma imitação (`demo/firebase-demo.js`) que guarda tudo no navegador de quem abriu. Nada vai para o Firebase.
+- Os dados de exemplo ficam em `demo/dados-demo.js`: marca do Funcional do Thalison, 3 turmas, 7 planos e 12 alunos fictícios, com datas calculadas a partir de hoje.
+- Links do WhatsApp abrem sem número (os números dos alunos são inventados). O botão **Recomeçar** volta aos dados de exemplo.
+- Para outro cliente, troque o perfil, os planos e o logo em `demo/dados-demo.js`.
+
 ## Etapas da Fase 1
 
 1. Base e visual (feita)
