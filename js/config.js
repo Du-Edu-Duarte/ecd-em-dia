@@ -43,7 +43,7 @@ window.ECD_CONFIG = {
 
   // Contato da ECD mostrado ao cliente com o plano vencido (WhatsApp só com números, com DDD).
   contatoECD: {
-    whatsapp: "",
+    whatsapp: "11934969956",
     email: "eduardoduartecostaduarte@gmail.com",
   },
 
