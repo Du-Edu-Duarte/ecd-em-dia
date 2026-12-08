@@ -56,3 +56,27 @@ test("mensagem de renovação com a forma de pagamento", () => {
   const venceu = R.mensagem(conta, "2026-12-02", cfg, "ECD Em Dia", "").split("\n");
   assert.equal(venceu[1], "Para não perder o acesso, renove até 07/12/2026.");
 });
+
+test("corrigir: troca valor e datas sem somar tempo nem duplicar o histórico", () => {
+  const p = R.renovar(null, 12, 0, "2026-12-08", 7);
+  const r = R.corrigir(p, { meses: 12, valor: 450, inicio: "2026-12-08", fim: "2027-12-07" }, "2026-12-08", 7);
+  assert.equal(r.erro, undefined);
+  assert.equal(r.plano.valor, 450);
+  assert.equal(r.plano.fim, "2027-12-07");
+  assert.equal(r.plano.liberadoAte, "2027-12-14");
+  assert.equal(r.plano.historico.length, 1);
+  assert.equal(r.plano.historico[0].valor, 450);
+  assert.equal(r.plano.historico[0].corrigido, true);
+});
+
+test("corrigir: recusa fim antes do início, valor vazio e conta sem plano", () => {
+  const p = R.renovar(null, 12, 0, "2026-12-08", 7);
+  assert.ok(R.corrigir(p, { meses: 12, valor: 450, inicio: "2026-12-08", fim: "2026-12-01" }, "2026-12-08", 7).erro);
+  assert.ok(R.corrigir(p, { meses: 12, valor: NaN, inicio: "2026-12-08", fim: "2027-12-07" }, "2026-12-08", 7).erro);
+  assert.ok(R.corrigir(null, { meses: 12, valor: 450, inicio: "2026-12-08", fim: "2027-12-07" }, "2026-12-08", 7).erro);
+});
+
+test("fimDe: mesma conta do renovar", () => {
+  assert.equal(R.fimDe("2026-12-08", 12), "2027-12-07");
+  assert.equal(R.fimDe("2027-01-31", 1), "2027-02-28");
+});
