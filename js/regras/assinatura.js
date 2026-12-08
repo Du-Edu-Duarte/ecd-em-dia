@@ -66,6 +66,36 @@ const RegrasAssinatura = {
   },
 
   /*
+   * Corrige o plano já lançado (valor, período ou datas digitados errado), sem renovar.
+   * Troca o último registro do histórico pelo corrigido, para a receita não contar duas vezes.
+   * Devolve { erro } se algo não fecha.
+   */
+  corrigir(plano, { meses, valor, inicio, fim }, hoje, tolerancia) {
+    const data = /^\d{4}-\d{2}-\d{2}$/;
+    if (!plano) return { erro: "Esta conta ainda não tem plano. Use Liberar plano." };
+    if (!(valor >= 0)) return { erro: "Informe o valor do plano, por exemplo 450,00 (ou 0 para cortesia)." };
+    if (!data.test(inicio || "") || !data.test(fim || "")) return { erro: "Informe as datas de início e de fim." };
+    if (fim < inicio) return { erro: "A data de fim precisa ser depois do início." };
+    const historico = [...(plano.historico || [])];
+    const registro = { em: hoje, meses, valor, de: inicio, ate: fim, corrigido: true };
+    if (historico.length) historico[historico.length - 1] = { ...historico[historico.length - 1], ...registro };
+    else historico.push(registro);
+    return {
+      plano: {
+        ...plano, meses, valor, inicio, fim,
+        liberadoAte: tolerancia === null || tolerancia === undefined ? null : this.somarDias(fim, tolerancia),
+        historico,
+      },
+    };
+  },
+
+  // Fim de um plano de N meses que começa em "inicio" (mesma conta do renovar)
+  fimDe(inicio, meses) {
+    const mesmoDia = this.somarMeses(inicio, meses);
+    return mesmoDia.slice(8) === inicio.slice(8) ? this.somarDias(mesmoDia, -1) : mesmoDia;
+  },
+
+  /*
    * Situação do plano hoje:
    *   sem-plano   sem controle de prazo
    *   ativo       dentro do prazo, faltando mais de diasAviso dias

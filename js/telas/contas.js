@@ -136,6 +136,7 @@ const TelaContas = {
         <div class="conta-acoes">
           ${c.status !== "ativo" ? `<button class="botao" type="button" data-status="ativo">Aprovar</button>` : ""}
           ${c.status === "ativo" ? `<button class="botao" type="button" data-abrir-plano>${p ? "Renovar plano" : "Liberar plano"}</button>` : ""}
+          ${c.status === "ativo" && p ? `<button class="botao botao-secundario" type="button" data-abrir-corrigir>Corrigir plano</button>` : ""}
           ${cobrar ? `<a class="botao botao-secundario" href="${s(urlCobrar)}" target="_blank" rel="noopener" data-cobrar>${Icones.svg("whatsapp", 20)}Cobrar renovação</a>` : ""}
           ${c.status !== "bloqueado" ? `<button class="botao botao-secundario" type="button" data-status="bloqueado">Bloquear</button>` : ""}
         </div>
@@ -156,9 +157,29 @@ const TelaContas = {
           ${p ? `<button class="botao-link botao-perigo" type="button" data-sem-prazo>Tirar o controle de prazo (cortesia)</button>` : ""}
         </form>
 
+        ${p ? `<form class="conta-form-plano" data-form-corrigir hidden novalidate>
+          <p class="campo-dica">Corrija o que foi lançado errado. Não soma tempo nem cria uma renovação nova.</p>
+          <div class="campo-linha">
+            <label class="campo"><span>Período</span>
+              <select data-c-meses>${RegrasAssinatura.PERIODOS.map((x) =>
+                `<option value="${x.meses}" ${x.meses === p.meses ? "selected" : ""}>${x.rotulo}</option>`).join("")}</select></label>
+            <label class="campo"><span>Valor (R$)</span>
+              <input data-c-valor type="text" inputmode="decimal" value="${RegrasAlunos.valorParaCampo(p.valor)}" placeholder="450,00" /></label>
+          </div>
+          <div class="campo-linha">
+            <label class="campo"><span>Início</span><input data-c-inicio type="date" value="${s(p.inicio || "")}" /></label>
+            <label class="campo"><span>Fim (último dia liberado)</span><input data-c-fim type="date" value="${s(p.fim || "")}" /></label>
+          </div>
+          <p class="campo-dica">Mudar o período ou o início recalcula o fim. Você também pode digitar o fim.</p>
+          <div class="formulario-acoes">
+            <button class="botao" type="submit">Salvar correção</button>
+            <button class="botao botao-secundario" type="button" data-fechar-corrigir>Cancelar</button>
+          </div>
+        </form>` : ""}
+
         ${historico.length ? `<details class="conta-historico"><summary>Histórico do plano (${historico.length})</summary>
           <ul>${[...historico].reverse().map((h) => `<li>${Formato.data(h.em)}: ${RegrasAssinatura.rotulo(h.meses).toLowerCase()},
-            ${Formato.dinheiro(h.valor || 0)}, de ${Formato.data(h.de)} até ${Formato.data(h.ate)}</li>`).join("")}</ul></details>` : ""}
+            ${Formato.dinheiro(h.valor || 0)}, de ${Formato.data(h.de)} até ${Formato.data(h.ate)}${h.corrigido ? " (corrigido)" : ""}</li>`).join("")}</ul></details>` : ""}
       </article>`;
     }).join("");
 
@@ -190,6 +211,7 @@ const TelaContas = {
         .then(() => this.recarregar()).catch((e) => console.error(e));
     });
 
+    this.ligarCorrecao(card, uid, conta);
     if (!form) return;
     const previa = () => {
       const meses = Number(form.querySelector("[data-meses]").value);
@@ -200,6 +222,8 @@ const TelaContas = {
     };
     const abrir = card.querySelector("[data-abrir-plano]");
     if (abrir) abrir.addEventListener("click", () => {
+      const corr = card.querySelector("[data-form-corrigir]");
+      if (corr) corr.hidden = true;
       form.hidden = false;
       previa();
       form.querySelector("[data-valor]").focus();
@@ -233,6 +257,49 @@ const TelaContas = {
         console.error(erro);
         this.aviso(Acesso.mensagemErro(erro));
         semPrazo.disabled = false;
+      }
+    });
+  },
+
+  // Formulário "Corrigir plano": muda valor, período e datas do plano atual sem renovar
+  ligarCorrecao(card, uid, conta) {
+    const f = card.querySelector("[data-form-corrigir]");
+    const abrir = card.querySelector("[data-abrir-corrigir]");
+    if (!f || !abrir) return;
+    const campo = (n) => f.querySelector(`[data-c-${n}]`);
+    const recalcular = () => {
+      if (campo("inicio").value) campo("fim").value = RegrasAssinatura.fimDe(campo("inicio").value, Number(campo("meses").value));
+    };
+    abrir.addEventListener("click", () => {
+      const renovar = card.querySelector("[data-form-plano]");
+      if (renovar) renovar.hidden = true;
+      f.hidden = false;
+      campo("valor").focus();
+    });
+    campo("meses").addEventListener("change", recalcular);
+    campo("inicio").addEventListener("change", recalcular);
+    f.querySelector("[data-fechar-corrigir]").addEventListener("click", () => (f.hidden = true));
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const botao = f.querySelector('button[type="submit"]');
+      const valorTexto = campo("valor").value.trim();
+      const campos = {
+        meses: Number(campo("meses").value),
+        valor: valorTexto === "" ? NaN : RegrasAlunos.lerValor(valorTexto),
+        inicio: campo("inicio").value,
+        fim: campo("fim").value,
+      };
+      const r = RegrasAssinatura.corrigir(conta.plano, campos, Formato.hojeISO(), ECD_CONFIG.assinatura.diasTolerancia);
+      if (r.erro) return this.aviso(r.erro);
+      botao.disabled = true;
+      try {
+        const plano = await Acesso.corrigirPlano(uid, conta.plano, campos);
+        this.aviso(`Plano de ${conta.nome} corrigido: ${Formato.dinheiro(plano.valor)}, liberado até ${Formato.data(plano.fim)}.`, "ok");
+        await this.recarregar();
+      } catch (erro) {
+        console.error(erro);
+        this.aviso(erro.mensagem || Acesso.mensagemErro(erro));
+        botao.disabled = false;
       }
     });
   },

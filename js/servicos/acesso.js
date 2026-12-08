@@ -131,6 +131,17 @@ const Acesso = {
   async renovarPlano(uid, planoAtual, meses, valor) {
     const tolerancia = ECD_CONFIG.assinatura.diasTolerancia;
     const plano = RegrasAssinatura.renovar(planoAtual, meses, valor, Formato.hojeISO(), tolerancia);
+    return this.gravarPlano(uid, plano);
+  },
+
+  // Corrige o plano já lançado (valor, período ou datas), sem renovar
+  async corrigirPlano(uid, planoAtual, campos) {
+    const r = RegrasAssinatura.corrigir(planoAtual, campos, Formato.hojeISO(), ECD_CONFIG.assinatura.diasTolerancia);
+    if (r.erro) throw Object.assign(new Error(r.erro), { mensagem: r.erro });
+    return this.gravarPlano(uid, r.plano);
+  },
+
+  async gravarPlano(uid, plano) {
     // Data em que trava, para as regras do Firestore: meia-noite (São Paulo) do dia depois de liberadoAte
     plano.travaEm = plano.liberadoAte
       ? firebase.firestore.Timestamp.fromDate(new Date(`${RegrasAssinatura.somarDias(plano.liberadoAte, 1)}T00:00:00-03:00`))
