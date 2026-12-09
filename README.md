@@ -100,8 +100,8 @@ O login precisa do `js/firebase-config.js` preenchido. Sem ele, o sistema mostra
 ## Aplicativo instalável (PWA) e Primeiro acesso
 
 - O `manifest.webmanifest` e o `sw.js` deixam instalar o sistema na tela inicial do celular (Android pelo Chrome, iPhone pelo Safari em Compartilhar > Adicionar à Tela de Início) e no computador.
-- O service worker busca sempre a versão nova na internet e só usa a cópia guardada quando está sem sinal. Os dados e o login não passam por ele.
-- **Criou um arquivo novo em `js/`?** Coloque-o também na lista `ARQUIVOS` do `sw.js` e mude a `VERSAO` (ex.: `ecd-em-dia-v2`). O teste `testes/pwa.test.js` avisa se esquecer.
+- O service worker busca sempre a versão nova na internet e só usa a cópia guardada quando está sem sinal. Ele sempre confere no servidor se o arquivo mudou e, quando sai uma versão nova, o app se recarrega sozinho uma vez. Os dados e o login não passam por ele.
+- **Criou um arquivo novo em `js/`?** Coloque-o também na lista `ARQUIVOS` do `sw.js` e mude a `VERSAO` (ex.: `ecd-em-dia-v5`). O teste `testes/pwa.test.js` avisa se esquecer.
 - Mudou o nome ou as cores em `js/config.js`? Mude também no `manifest.webmanifest` e gere os ícones de novo a partir de `img/icone.svg`.
 - Na primeira vez que o professor entra, abre o guia **Primeiro acesso** (8 passos, um por tela). O passo 2 já grava o nome, o WhatsApp e a chave Pix. Quando ele conclui ou pula, o perfil ganha `guiaVisto: true` e o guia não abre mais sozinho; ele continua em **Mais > Primeiro acesso**.
 

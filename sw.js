@@ -10,7 +10,7 @@
  * Criou um arquivo novo em js/? Coloque também na lista ARQUIVOS e mude a VERSAO.
  * (O teste testes/pwa.test.js avisa se algum arquivo do index.html ficou de fora.)
  */
-const VERSAO = "ecd-em-dia-v3";
+const VERSAO = "ecd-em-dia-v4";
 
 const ARQUIVOS = [
   "./",
@@ -58,7 +58,10 @@ const ARQUIVOS = [
 const DE_FORA = [/^https:\/\/www\.gstatic\.com\/firebasejs\//, /^https:\/\/fonts\.(googleapis|gstatic)\.com\//];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+  // cache: "reload" ignora a cópia do navegador e baixa a versão nova de verdade
+  e.waitUntil(caches.open(VERSAO)
+    .then((c) => c.addAll(ARQUIVOS.map((a) => new Request(a, { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 
 // Apaga as cópias de versões antigas
@@ -76,7 +79,9 @@ self.addEventListener("fetch", (e) => {
   // Arquivos do sistema: internet primeiro, cópia guardada se cair
   if (url.origin === self.location.origin) {
     e.respondWith(
-      fetch(req)
+      // cache: "no-cache" faz o navegador sempre conferir no GitHub se o arquivo mudou
+      // (sem isso, o celular podia ficar com o JavaScript antigo depois de uma atualização)
+      fetch(req, { cache: "no-cache" })
         .then((resp) => {
           if (resp.ok) { const copia = resp.clone(); caches.open(VERSAO).then((c) => c.put(req, copia)); }
           return resp;

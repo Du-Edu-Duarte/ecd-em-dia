@@ -168,7 +168,21 @@
 
   // PWA: registra o service worker (permite instalar e abrir com internet fraca)
   if ("serviceWorker" in navigator && location.protocol === "https:") {
-    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch((e) => console.error(e)));
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").then((reg) => {
+        // Procura atualização sempre que o app volta para a tela (o app instalado fica aberto por dias)
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+      }).catch((e) => console.error(e));
+    });
+    // Chegou uma versão nova do sistema: recarrega uma vez para usar o código novo
+    if (navigator.serviceWorker.controller) {
+      let recarregou = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (recarregou) return;
+        recarregou = true;
+        location.reload();
+      });
+    }
   }
 
   aplicarConfig();
