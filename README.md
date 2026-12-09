@@ -70,7 +70,7 @@ O login precisa do `js/firebase-config.js` preenchido. Sem ele, o sistema mostra
 
 - Cada aluno **ativo** tem uma mensalidade por mês, com o valor e o dia de vencimento do cadastro. Se o mês não tem o dia (31 em fevereiro), vence no último dia.
 - O sistema cria as que faltam ao entrar, ao abrir Mensalidades e ao salvar um aluno: do mês em que o aluno foi cadastrado até o mês atual, mais o mês seguinte se vencer em até 5 dias.
-- A primeira mensalidade é a do primeiro vencimento a partir da data de início do aluno.
+- A primeira mensalidade é a do mês de início, mesmo que o vencimento daquele mês já tenha passado (para marcar como paga quem já pagou ou cobrar quem está atrasado).
 - Situação: **Paga**, **Vence em até 5 dias**, **Vence hoje**, **Atrasada** (a partir do dia seguinte ao vencimento) ou **Em aberto**. Pagamento parcial deixa o saldo devedor.
 - Na fase 2, a mesma regra (`js/regras/mensalidades.js`) passa a rodar numa tarefa agendada no servidor.
 

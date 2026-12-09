@@ -20,8 +20,8 @@ test("anual de quem já pagou antes do cadastro só cobra no aniversário do pla
   assert.deepEqual(comps(aluno({ periodo: "anual" }), "2027-03-06", "2026-11-20"), ["2027-03"]); // D-4: já aparece
 });
 
-test("início depois do vencimento do mês: primeira cobrança no mês seguinte", () => {
-  assert.deepEqual(comps(aluno({ periodo: "semestral", inicio: "2026-03-15" }), "2026-10-12", "2026-03-15"), ["2026-04", "2026-10"]);
+test("início depois do vencimento do mês: a primeira cobrança é a do mês de início", () => {
+  assert.deepEqual(comps(aluno({ periodo: "semestral", inicio: "2026-03-15" }), "2026-10-12", "2026-03-15"), ["2026-03", "2026-09"]);
 });
 
 test("nome, valor por mês, validação e aviso de frequência", () => {

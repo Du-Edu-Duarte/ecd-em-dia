@@ -29,10 +29,10 @@ test("situação: em dia, vence em breve, vence hoje e atrasada", () => {
 
 test("gera do início até o mês atual, mais o próximo se vencer em até 5 dias", () => {
   const aluno = { status: "ativo", valor: 150, diaVencimento: 1, inicio: "2026-10-15" };
-  // início 15/10 com vencimento dia 1: a primeira é 01/11; 01/12 está a 4 dias de 27/11
-  assert.deepEqual(R.paraGerar(aluno, "2026-11-27", "2026-10-15").map((x) => x.vencimento), ["2026-11-01", "2026-12-01"]);
-  // vencimento dia 10: 10/10 é antes do início (fica de fora) e 10/12 ainda está longe
-  assert.deepEqual(R.paraGerar({ ...aluno, diaVencimento: 10 }, "2026-11-27", "2026-10-15").map((x) => x.competencia), ["2026-11"]);
+  // início 15/10 com vencimento dia 1: a do mês de início (01/10) entra; 01/12 está a 4 dias de 27/11
+  assert.deepEqual(R.paraGerar(aluno, "2026-11-27", "2026-10-15").map((x) => x.vencimento), ["2026-10-01", "2026-11-01", "2026-12-01"]);
+  // vencimento dia 10: 10/10 entra (mês de início) e 10/12 ainda está longe
+  assert.deepEqual(R.paraGerar({ ...aluno, diaVencimento: 10 }, "2026-11-27", "2026-10-15").map((x) => x.competencia), ["2026-10", "2026-11"]);
 });
 
 test("não cobra meses antes do cadastro no sistema", () => {
@@ -83,4 +83,13 @@ test("multa e juros só quando ligados e só em atraso", () => {
   const cfg = { multaAtiva: true, multaPercentual: 2, jurosAtivo: true, jurosMensal: 1 };
   assert.deepEqual(R.encargos(m, hoje, cfg), { multa: 3, juros: 0.5, total: 153.5 });
   assert.equal(R.encargos({ ...m, vencimento: "2026-11-30" }, hoje, cfg).total, 150);
+});
+
+test("cadastrado hoje com vencimento que já passou no mês: a mensalidade do mês aparece", () => {
+  const aluno = { status: "ativo", valor: 150, diaVencimento: 5, inicio: "2026-12-09" };
+  const lista = R.paraGerar(aluno, "2026-12-09", "2026-12-09");
+  assert.deepEqual(lista.map((x) => x.vencimento), ["2026-12-05"]);
+  assert.equal(R.situacao({ valor: 150, valorPago: 0, vencimento: "2026-12-05" }, "2026-12-09").codigo, "atrasada");
+  // vence dia 8, cadastrado dia 9: atrasado 1 dia, entra nas cobranças
+  assert.deepEqual(R.paraGerar({ ...aluno, diaVencimento: 8 }, "2026-12-09", "2026-12-09").map((x) => x.vencimento), ["2026-12-08"]);
 });
