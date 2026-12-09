@@ -73,7 +73,8 @@ const RegrasMensalidades = {
    * Quais mensalidades devem existir para um aluno ativo, até hoje.
    * - Começa no mês de início do aluno (ou no mês em que foi cadastrado, se for depois),
    *   para não cobrar meses antigos de quem já estava pagando antes do sistema.
-   * - A primeira mensalidade é a do primeiro vencimento a partir da data de início.
+   * - A primeira mensalidade é a do mês de início, mesmo que o vencimento daquele mês já tenha
+   *   passado (ex.: cadastrado dia 9 com vencimento dia 5: a do mês aparece, para marcar como paga ou cobrar).
    * - Vai até o mês atual, e inclui o mês seguinte se ele vence em até 5 dias (para o lembrete D-5).
    * - Plano trimestral, semestral ou anual: uma cobrança a cada 3, 6 ou 12 meses,
    *   contando da primeira (aluno.periodo; sem período, todo mês).
@@ -81,10 +82,10 @@ const RegrasMensalidades = {
   paraGerar(aluno, hoje, cadastradoEm) {
     if (aluno.status !== "ativo" || !aluno.diaVencimento || !(aluno.valor > 0)) return [];
     const inicio = aluno.inicio || cadastradoEm || hoje;
-    // Mês da primeira cobrança: o do início, ou o seguinte se o vencimento daquele mês já tinha passado
+    // Mês da primeira cobrança: o mês de início
     const passo = { trimestral: 3, semestral: 6, anual: 12 }[aluno.periodo] || 1;
     const [anoIni, mesIni] = inicio.split("-").map(Number);
-    const primeiro = anoIni * 12 + mesIni + (this.vencimentoEm(anoIni, mesIni, aluno.diaVencimento) < inicio ? 1 : 0);
+    const primeiro = anoIni * 12 + mesIni;
     const base = cadastradoEm && cadastradoEm > inicio ? cadastradoEm : inicio;
     let [ano, mes] = base.split("-").map(Number);
     const [anoHoje, mesHoje] = hoje.split("-").map(Number);

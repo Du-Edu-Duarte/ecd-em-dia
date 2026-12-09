@@ -313,7 +313,7 @@ const TelaAlunos = {
               <input id="email" type="email" autocomplete="off" value="${s(a.email)}" /></label>
             <label class="campo"><span>CPF (opcional, necessário para boleto)</span>
               <input id="cpf" type="text" inputmode="numeric" value="${s(RegrasAlunos.formatarCpf(a.cpf))}" placeholder="000.000.000-00" /></label>
-            <label class="campo"><span>Data de início</span>
+            <label class="campo"><span>Data de início (a mensalidade deste mês já entra; se ele só paga a partir do mês que vem, ponha o dia 1º do próximo mês)</span>
               <input id="inicio" type="date" value="${s(a.inicio)}" /></label>
           </div>
         </details>
