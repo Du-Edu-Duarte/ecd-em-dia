@@ -51,7 +51,7 @@ window.ECD_CONFIG = {
   // vapidKey: Firebase > Configurações do projeto > Cloud Messaging > Certificados push da Web
   // > "Gerar par de chaves". É pública (pode ficar aqui). Vazia = botão "Ativar avisos" escondido.
   avisos: {
-    vapidKey: "",
+    vapidKey: "BF_-88AMYx90Ty2I0JE9PhrWOSyv0Bc9O16-x9vgw6aHMKSxoTDUvZlVaRvHLsCzSkTatfAS9I8KeQsZ56RONAM",
   },
 
   // Formatos brasileiros (usados em js/formato.js).
