@@ -83,6 +83,13 @@ O login precisa do `js/firebase-config.js` preenchido. Sem ele, o sistema mostra
 - Atrasados aparecem no dia seguinte ao vencimento e depois a cada 2 dias (contados da última cobrança), até o pagamento. Se o professor pular um dia, o aluno aparece no seguinte. O intervalo fica em `RegrasCobrancas.REPETIR_ATRASO`.
 - Na fase 2, `js/servicos/envio.js` passa a enviar sozinho pelo servidor, gravando o mesmo registro.
 
+## Busca rápida
+
+- Alunos, Cobranças de hoje, Mensalidades e Painel têm o campo **Buscar por nome ou WhatsApp**.
+- Não precisa de acento nem do nome inteiro: "joao", "costa jo" ou 4 números do WhatsApp já acham "João Pedro Costa".
+- Em Mensalidades e no Painel, enquanto há algo digitado, a busca procura em todos (ignora o filtro escolhido).
+- O campo e as regras ficam em `js/formato.js` (`Busca`) e `RegrasAlunos.combina`.
+
 ## O Painel
 
 - Cartões: **a receber no mês** e **recebido no mês** (mensalidades do mês atual), **em atraso** (de todos os meses, em R$ e quantidade) e **alunos ativos**.

@@ -54,3 +54,40 @@ const Formato = {
     return `${diaSemana}, ${this.data(this.hojeISO())}`;
   },
 };
+
+/*
+ * Campo de busca das listas (Alunos, Cobranças, Mensalidades e Painel).
+ * Busca.campo(id, valor) devolve o HTML; Busca.ligar(el, aoMudar) avisa a cada letra.
+ * Busca.guardarFoco / voltarFoco: quando a lista se atualiza sozinha (outro aparelho,
+ * pagamento registrado), quem está digitando não perde o lugar.
+ */
+const Busca = {
+  campo(id, valor, rotulo = "Buscar aluno") {
+    return `<label class="campo campo-busca">
+      <span class="sr-only">${rotulo}</span>
+      ${typeof Icones !== "undefined" ? Icones.svg("buscar", 20) : ""}
+      <input id="${id}" type="search" placeholder="Buscar por nome ou WhatsApp" value="${Formato.seguro(valor || "")}"
+        autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+    </label>`;
+  },
+
+  ligar(input, aoMudar) {
+    if (!input) return;
+    input.addEventListener("input", () => aoMudar(input.value));
+    // Enter fecha o teclado do celular para ver o resultado
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); input.blur(); } });
+  },
+
+  guardarFoco(container, id) {
+    const el = container && container.querySelector(`#${id}`);
+    return el && document.activeElement === el ? el.selectionStart : null;
+  },
+
+  voltarFoco(container, id, posicao) {
+    if (posicao === null || posicao === undefined) return;
+    const el = container.querySelector(`#${id}`);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    try { el.setSelectionRange(posicao, posicao); } catch (e) { /* campo search sem seleção */ }
+  },
+};

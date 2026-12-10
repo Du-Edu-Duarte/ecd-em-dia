@@ -7,6 +7,7 @@
 const TelaPainel = {
   container: null,
   filtro: "pendentes",
+  busca: "",
   dados: { mensalidades: null, alunos: null, envios: null },
 
   async desenhar(container) {
@@ -58,6 +59,7 @@ const TelaPainel = {
       return;
     }
 
+    const foco = Busca.guardarFoco(this.container, "busca-painel");
     const proximos = RegrasPainel.proximos(mensalidades, alunos, hoje);
     const diaCurto = (iso) => {
       const dias = RegrasMensalidades.diasEntre(hoje, iso);
@@ -87,6 +89,7 @@ const TelaPainel = {
 
       <section class="painel-secao" id="secao-alunos">
         <h2 class="painel-titulo">Alunos</h2>
+        <div class="barra-busca">${Busca.campo("busca-painel", this.busca)}</div>
         <div class="filtros filtros-5" role="group" aria-label="Filtrar alunos" id="filtros-painel"></div>
         <div class="lista-painel" id="lista-painel"></div>
       </section>
@@ -108,6 +111,8 @@ const TelaPainel = {
       this.container.querySelector("#secao-alunos").scrollIntoView({ behavior: "smooth" });
     });
     this.lista();
+    Busca.ligar(this.container.querySelector("#busca-painel"), (v) => { this.busca = v; this.lista(); });
+    Busca.voltarFoco(this.container, "busca-painel", foco);
   },
 
   // Filtros e lista de alunos (redesenha só esta parte ao trocar de filtro)
@@ -154,11 +159,14 @@ const TelaPainel = {
     };
     const plural = (n) => `${n} ${n === 1 ? "mensalidade" : "mensalidades"}`;
 
-    const lista = RegrasPainel.filtrar(itens, this.filtro);
+    // Buscando um nome: procura em todos os alunos, não só no filtro escolhido
+    const buscando = RegrasAlunos.normalizarBusca(this.busca) !== "";
+    const lista = (buscando ? itens.map((x) => ({ ...x, mostrar: x.principal || { m: null, sit: null } })) : RegrasPainel.filtrar(itens, this.filtro))
+      .filter((x) => RegrasAlunos.combina(x.aluno, this.busca));
     const vazio = { pendentes: "Ninguém com mensalidade em aberto.", emdia: "Ninguém em dia por enquanto.",
       hoje: "Ninguém vence hoje.", breve: "Ninguém vence nos próximos 5 dias.", atrasados: "Ninguém em atraso." }[this.filtro];
     const el = this.container.querySelector("#lista-painel");
-    el.innerHTML = lista.length ? lista.map(cartao).join("") : `<p class="lista-vazia">${vazio}</p>`;
+    el.innerHTML = lista.length ? lista.map(cartao).join("") : `<p class="lista-vazia">${buscando ? "Nenhum aluno ativo com esse nome." : vazio}</p>`;
 
     el.querySelectorAll(".botao-cobrar").forEach((b) => b.addEventListener("click", () => {
       const m = mensalidades.find((x) => x.id === b.dataset.mensalidade);

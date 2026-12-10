@@ -62,3 +62,16 @@ test("ocupação conta só alunos ativos por turma", () => {
   ];
   assert.deepEqual(R.ocupacao(alunos), { t1: 2, t2: 1 });
 });
+
+test("busca: sem acento, partes do nome em qualquer ordem e WhatsApp", () => {
+  const a = { nome: "João Pedro Costa", whatsapp: "11987654321" };
+  assert.ok(R.combina(a, "joao"));
+  assert.ok(R.combina(a, "costa jo"));
+  assert.ok(R.combina(a, "  PEDRO "));
+  assert.ok(R.combina(a, "8765"));
+  assert.ok(R.combina(a, "(11) 98765"));
+  assert.ok(R.combina(a, ""));
+  assert.ok(!R.combina(a, "maria"));
+  assert.ok(!R.combina(a, "123")); // poucos números
+  assert.ok(!R.combina(a, "joao 9999"));
+});
