@@ -34,6 +34,14 @@ const TelaAjustes = {
       <div class="tela-cabecalho"><h1>Ajustes</h1></div>
       <form class="ajustes" id="form-ajustes" novalidate>
 
+        <section class="cartao formulario" id="secao-avisos">
+          <h2 class="formulario-titulo">Aviso no celular</h2>
+          <p class="campo-dica">Todo dia às 8h chega uma notificação com quem vence ou está atrasado, por exemplo
+            "Carla venceu ontem · Eduardo vence hoje". Tocando nela, abre Cobranças de hoje.</p>
+          <p class="aviso" id="avisos-estado" role="status"></p>
+          <div class="formulario-acoes" id="avisos-acoes"></div>
+        </section>
+
         <section class="cartao formulario">
           <h2 class="formulario-titulo">Seus dados</h2>
           <label class="campo"><span>Seu nome (aparece nas mensagens como {professor})</span>
@@ -133,6 +141,7 @@ const TelaAjustes = {
       this.atualizarPrevias();
     }));
     this.ligarMarca();
+    this.desenharAvisos();
     // O tema muda na hora, para o professor ver como fica
     container.querySelector("#temaPB").addEventListener("change", (e) => Tema.aplicar(e.target.checked ? "pb" : ""));
     this.atualizarPrevias();
@@ -174,6 +183,48 @@ const TelaAjustes = {
   },
 
   // Logo e cores: a prévia é na hora; só fica gravado ao salvar
+  // Aviso no celular: liga e desliga na hora (não depende do "Salvar ajustes")
+  desenharAvisos() {
+    const estado = this.container.querySelector("#avisos-estado");
+    const acoes = this.container.querySelector("#avisos-acoes");
+    const mostrar = (texto, tipo, botoes) => {
+      estado.textContent = texto;
+      estado.className = `aviso aviso-${tipo}`;
+      acoes.innerHTML = botoes || "";
+    };
+    if (!Avisos.configurado()) return mostrar("Os avisos ainda não foram ligados pela ECD.", "alerta");
+    if (!Avisos.suportado()) {
+      const iphone = typeof Instalacao !== "undefined" && Instalacao.aparelho() === "iphone" && !Instalacao.instalado();
+      return mostrar(iphone ? "No iPhone, os avisos só funcionam com o app instalado na tela de início. Veja como em Mais > Primeiro acesso, passo 7."
+        : "Este navegador não recebe avisos. No celular, use o Chrome (Android) ou o app instalado (iPhone).", "alerta");
+    }
+    if (Avisos.permissao() === "denied") {
+      return mostrar("As notificações deste app estão bloqueadas no celular. Libere nas configurações do celular e volte aqui.", "alerta");
+    }
+    if (Avisos.ativoNeste()) {
+      mostrar("Avisos ligados neste aparelho.", "ok", `<button class="botao botao-secundario" type="button" id="avisos-desligar">Desligar avisos</button>`);
+    } else {
+      mostrar("Avisos desligados neste aparelho.", "neutro", `<button class="botao" type="button" id="avisos-ligar">Ativar avisos</button>`);
+    }
+    const botao = acoes.querySelector("button");
+    botao.addEventListener("click", async () => {
+      botao.disabled = true;
+      try {
+        if (botao.id === "avisos-ligar") await Avisos.ativar(); else await Avisos.desativar();
+      } catch (e) {
+        console.error(e);
+        return mostrar(e.mensagem || "Não foi possível agora. Tente de novo.", "erro",
+          `<button class="botao" type="button" id="avisos-ligar">Tentar de novo</button>`) || this.desenharAvisosBotao();
+      }
+      this.desenharAvisos();
+    });
+  },
+
+  desenharAvisosBotao() {
+    const b = this.container.querySelector("#avisos-ligar");
+    if (b) b.addEventListener("click", () => this.desenharAvisos());
+  },
+
   ligarMarca() {
     const c = this.container;
     const previa = () => {

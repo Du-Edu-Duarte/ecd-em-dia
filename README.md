@@ -90,6 +90,17 @@ O login precisa do `js/firebase-config.js` preenchido. Sem ele, o sistema mostra
 - Em Mensalidades e no Painel, enquanto há algo digitado, a busca procura em todos (ignora o filtro escolhido).
 - O campo e as regras ficam em `js/formato.js` (`Busca`) e `RegrasAlunos.combina`.
 
+## Aviso diário no celular
+
+- Todo dia às 8h chega uma notificação no celular do professor, por exemplo "3 cobranças para hoje: Carla venceu há 2 dias · Eduardo vence hoje · Bruno vence amanhã". Tocando, abre **Cobranças de hoje**.
+- O professor liga em **Ajustes > Aviso no celular > Ativar avisos**. No iPhone, só com o app instalado na tela de início (iOS 16.4 ou mais novo).
+- Quem envia é o robô `.github/workflows/avisos-diarios.yml` (GitHub Actions, gratuito), que roda `scripts/avisos-diarios.js` com as mesmas regras do app e só lê os dados. Pelo Firebase Cloud Messaging, também gratuito. Não usa Cloud Functions, que exigem o plano pago.
+- Configuração (uma vez):
+  1. `vapidKey` em `js/config.js`: Firebase > Configurações do projeto > Cloud Messaging > Certificados push da Web > Gerar par de chaves. É pública.
+  2. Segredo `FIREBASE_SERVICE_ACCOUNT` no GitHub (Settings > Secrets and variables > Actions), com o conteúdo do JSON de Firebase > Configurações do projeto > Contas de serviço > Gerar nova chave privada. **Nunca** coloque esse JSON no código.
+- Testar na hora: GitHub > Actions > Avisos diários > Run workflow. Sem enviar nada: `SIMULAR=1 node scripts/avisos-diarios.js`.
+- O GitHub pausa robôs agendados depois de 60 dias sem nenhuma mudança no repositório e manda um e-mail para religar.
+
 ## O Painel
 
 - Cartões: **a receber no mês** e **recebido no mês** (mensalidades do mês atual), **em atraso** (de todos os meses, em R$ e quantidade) e **alunos ativos**.

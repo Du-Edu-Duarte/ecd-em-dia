@@ -47,6 +47,13 @@ window.ECD_CONFIG = {
     email: "eduardoduartecostaduarte@gmail.com",
   },
 
+  // Aviso diário no celular do professor (notificação às 8h com as cobranças do dia).
+  // vapidKey: Firebase > Configurações do projeto > Cloud Messaging > Certificados push da Web
+  // > "Gerar par de chaves". É pública (pode ficar aqui). Vazia = botão "Ativar avisos" escondido.
+  avisos: {
+    vapidKey: "",
+  },
+
   // Formatos brasileiros (usados em js/formato.js).
   fuso: "America/Sao_Paulo",
   idioma: "pt-BR",

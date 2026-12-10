@@ -10,7 +10,7 @@
  * Criou um arquivo novo em js/? Coloque também na lista ARQUIVOS e mude a VERSAO.
  * (O teste testes/pwa.test.js avisa se algum arquivo do index.html ficou de fora.)
  */
-const VERSAO = "ecd-em-dia-v4";
+const VERSAO = "ecd-em-dia-v5";
 
 const ARQUIVOS = [
   "./",
@@ -40,6 +40,8 @@ const ARQUIVOS = [
   "js/regras/relatorios.js",
   "js/servicos/pagamento.js",
   "js/servicos/envio.js",
+  "js/regras/avisos.js",
+  "js/servicos/avisos.js",
   "js/telas-acesso.js",
   "js/telas/aulas.js",
   "js/telas/alunos.js",
@@ -102,4 +104,34 @@ self.addEventListener("fetch", (e) => {
     );
   }
   // Todo o resto (login e dados do Firebase) vai direto, sem passar pela cópia
+});
+
+/*
+ * Aviso diário no celular ("3 cobranças para hoje"). Quem manda é o robô do GitHub
+ * (scripts/avisos-diarios.js) pelo Firebase Cloud Messaging. Aqui só mostramos a
+ * notificação e, ao tocar, abrimos o sistema em Cobranças de hoje.
+ */
+self.addEventListener("push", (e) => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (erro) { p = { data: { corpo: e.data ? e.data.text() : "" } }; }
+  const d = p.data || p.notification || p;
+  const titulo = d.titulo || d.title || "ECD Em Dia";
+  e.waitUntil(self.registration.showNotification(titulo, {
+    body: d.corpo || d.body || "Toque para ver as cobranças de hoje.",
+    icon: "img/icone-192.png",
+    badge: "img/favicon-32.png",
+    tag: "cobrancas-do-dia", // um aviso por dia: o novo substitui o anterior
+    renotify: true,
+    data: { link: d.link || "index.html#/cobrancas" },
+  }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const destino = new URL((e.notification.data || {}).link || "index.html#/cobrancas", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((abertas) => {
+    const aberta = abertas.find((c) => c.url.startsWith(self.registration.scope));
+    if (aberta) return aberta.focus().then((c) => (c && c.navigate ? c.navigate(destino) : c));
+    return self.clients.openWindow(destino);
+  }));
 });
