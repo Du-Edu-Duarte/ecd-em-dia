@@ -82,11 +82,7 @@ const TelaAlunos = {
       </div>
       ${this.alunos.length ? `
       <div class="barra-busca">
-        <label class="campo campo-busca">
-          <span class="sr-only">Buscar aluno</span>
-          ${Icones.svg("buscar", 20)}
-          <input id="busca" type="search" placeholder="Buscar por nome ou WhatsApp" value="${Formato.seguro(this.filtro.busca)}" autocomplete="off" />
-        </label>
+        ${Busca.campo("busca", this.filtro.busca)}
         <div class="filtros" role="group" aria-label="Situação">${filtros}</div>
       </div>
       <div id="lista-alunos" class="lista-alunos"></div>` : `
@@ -99,7 +95,7 @@ const TelaAlunos = {
     if (!this.alunos.length) return;
     this.listarCartoes();
     const busca = this.container.querySelector("#busca");
-    busca.addEventListener("input", () => { this.filtro.busca = busca.value; this.listarCartoes(); });
+    Busca.ligar(busca, (v) => { this.filtro.busca = v; this.listarCartoes(); });
     this.container.querySelectorAll("[data-status]").forEach((b) => b.addEventListener("click", () => {
       this.filtro.status = b.dataset.status;
       this.container.querySelectorAll("[data-status]").forEach((x) => {

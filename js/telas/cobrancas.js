@@ -6,6 +6,7 @@
  */
 const TelaCobrancas = {
   container: null,
+  busca: "",
   dados: { mensalidades: null, alunos: null, envios: null },
 
   GRUPOS: [
@@ -41,6 +42,7 @@ const TelaCobrancas = {
   lista() {
     const s = Formato.seguro;
     const hoje = Formato.hojeISO();
+    const foco = Busca.guardarFoco(this.container, "busca-cobrancas");
     const grupos = RegrasCobrancas.deHoje(this.dados.mensalidades, this.dados.alunos, this.dados.envios, hoje);
     const total = Object.values(grupos).reduce((n, g) => n + g.length, 0);
     const pendentes = Object.values(grupos).reduce((n, g) => n + g.filter((x) => !x.enviadoHoje).length, 0);
@@ -69,21 +71,34 @@ const TelaCobrancas = {
         <p class="tela-resumo">${total ? `${pendentes} de ${total} ${total === 1 ? "cobrança" : "cobranças"} para enviar` : "Nenhuma cobrança para hoje"}</p>
       </div>
       ${semForma ? `<a class="aviso aviso-alerta aviso-link" href="#/ajustes">Cadastre pelo menos uma forma de pagamento em Ajustes para ela ir junto na mensagem.</a>` : ""}
-      ${total ? this.GRUPOS.filter((g) => grupos[g.id].length).map((g) => `
-        <section class="grupo-cobranca">
-          <h2>${g.titulo} <span>${grupos[g.id].length}</span></h2>
-          <div class="lista-cobrancas">${grupos[g.id].map(cartao).join("")}</div>
-        </section>`).join("") : `
+      ${total ? `<div class="barra-busca">${Busca.campo("busca-cobrancas", this.busca)}</div>
+        <div id="cobrancas-grupos"></div>` : `
         <div class="cartao vazio">
           <span class="vazio-icone">${Icones.svg("cobrancas", 32)}</span>
           <p class="vazio-titulo">Tudo em dia por hoje</p>
           <p class="vazio-texto">Aqui aparecem os alunos com mensalidade vencendo em 5 dias, amanhã, hoje ou em atraso. Quem já pagou ou está com os lembretes desligados não aparece.</p>
         </div>`}`;
 
-    // O link abre o WhatsApp (o navegador cuida disso) e aqui só registramos o envio
-    this.container.querySelectorAll(".botao-enviar").forEach((b) => b.addEventListener("click", () => {
-      const m = this.dados.mensalidades.find((x) => x.id === b.dataset.mensalidade);
-      Envio.registrar(m, b.dataset.tipo).catch((e) => console.error(e));
-    }));
+    if (!total) return;
+    // Só os grupos são redesenhados a cada letra, para o campo não perder o foco
+    const desenharGrupos = () => {
+      const visiveis = this.GRUPOS.map((g) => ({ ...g, itens: grupos[g.id].filter((x) => RegrasAlunos.combina(x.aluno, this.busca)) }))
+        .filter((g) => g.itens.length);
+      const el = this.container.querySelector("#cobrancas-grupos");
+      el.innerHTML = visiveis.length ? visiveis.map((g) => `
+        <section class="grupo-cobranca">
+          <h2>${g.titulo} <span>${g.itens.length}</span></h2>
+          <div class="lista-cobrancas">${g.itens.map(cartao).join("")}</div>
+        </section>`).join("") : `<p class="lista-vazia">Ninguém com esse nome nas cobranças de hoje.
+          <a href="#/alunos">Procurar em Alunos</a></p>`;
+      // O link abre o WhatsApp (o navegador cuida disso) e aqui só registramos o envio
+      el.querySelectorAll(".botao-enviar").forEach((b) => b.addEventListener("click", () => {
+        const m = this.dados.mensalidades.find((x) => x.id === b.dataset.mensalidade);
+        Envio.registrar(m, b.dataset.tipo).catch((e) => console.error(e));
+      }));
+    };
+    desenharGrupos();
+    Busca.ligar(this.container.querySelector("#busca-cobrancas"), (v) => { this.busca = v; desenharGrupos(); });
+    Busca.voltarFoco(this.container, "busca-cobrancas", foco);
   },
 };

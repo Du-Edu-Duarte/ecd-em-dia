@@ -108,14 +108,22 @@ const RegrasAlunos = {
     return String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
   },
 
-  filtrar(alunos, { busca = "", status = "ativo" } = {}) {
+  // O aluno combina com a busca? Nome sem acento (cada palavra digitada, em qualquer ordem)
+  // ou parte do WhatsApp (4 números ou mais). Busca vazia combina com todos.
+  combina(aluno, busca) {
     const termo = this.normalizarBusca(busca);
+    if (!termo || !aluno) return true;
+    const nome = this.normalizarBusca(aluno.nome);
+    if (termo.split(/\s+/).every((p) => nome.includes(p))) return true;
     const digitos = this.somenteNumeros(busca);
+    return digitos.length >= 4 && digitos.length === termo.replace(/[\s().-]/g, "").length &&
+      String(aluno.whatsapp || "").includes(digitos);
+  },
+
+  filtrar(alunos, { busca = "", status = "ativo" } = {}) {
     return alunos
       .filter((a) => status === "todos" || a.status === status)
-      .filter((a) => !termo ||
-        this.normalizarBusca(a.nome).includes(termo) ||
-        (digitos.length >= 4 && (a.whatsapp || "").includes(digitos)))
+      .filter((a) => this.combina(a, busca))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   },
 };

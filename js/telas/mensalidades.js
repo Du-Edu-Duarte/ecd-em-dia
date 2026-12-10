@@ -13,6 +13,7 @@ const TelaMensalidades = {
   competencia: null,
   detalheId: null,
   filtro: "pendentes",
+  busca: "",
 
   async desenhar(container, parametro) {
     this.container = container;
@@ -59,6 +60,7 @@ const TelaMensalidades = {
   lista() {
     const s = Formato.seguro;
     const hoje = Formato.hojeISO();
+    const foco = Busca.guardarFoco(this.container, "busca-mensalidades");
     const doMes = this.mensalidades.filter((m) => m.competencia === this.competencia);
     const r = RegrasMensalidades.resumo(doMes, hoje);
     const [ano, mes] = this.competencia.split("-").map(Number);
@@ -89,7 +91,8 @@ const TelaMensalidades = {
       </div>
       ${atrasadasAntes.length ? `<a class="aviso aviso-alerta aviso-link" href="#/mensalidades/${atrasadasAntes.map((m) => m.competencia).sort()[0]}">
         ${atrasadasAntes.length} ${atrasadasAntes.length === 1 ? "mensalidade atrasada" : "mensalidades atrasadas"} de meses anteriores. Toque para ver.</a>` : ""}
-      ${doMes.length ? `<div class="filtros filtros-5" role="group" aria-label="Filtrar">${filtros}</div>
+      ${doMes.length ? `<div class="barra-busca">${Busca.campo("busca-mensalidades", this.busca)}</div>
+        <div class="filtros filtros-5" role="group" aria-label="Filtrar">${filtros}</div>
         <div class="lista-mensalidades" id="lista-mensalidades"></div>` : `
         <div class="cartao vazio">
           <span class="vazio-icone">${Icones.svg("mensalidades", 32)}</span>
@@ -99,7 +102,11 @@ const TelaMensalidades = {
 
     if (!doMes.length) return;
     const desenharLista = () => {
-      const itens = RegrasMensalidades.filtrar(doMes, this.filtro, hoje);
+      // Buscando um nome: procura no mês inteiro, não só no filtro escolhido
+      const buscando = RegrasAlunos.normalizarBusca(this.busca) !== "";
+      const alunoDe = (m) => this.alunos.find((a) => a.id === m.alunoId) || { nome: this.nomeAluno(m.alunoId) };
+      const itens = RegrasMensalidades.filtrar(doMes, buscando ? "todas" : this.filtro, hoje)
+        .filter(({ m }) => RegrasAlunos.combina(alunoDe(m), this.busca));
       this.container.querySelector("#lista-mensalidades").innerHTML = itens.length ? itens.map(({ m, sit }) => `
         <a class="cartao mensalidade" href="#/mensalidades/m/${s(m.id)}">
           <span class="mensalidade-info">
@@ -109,9 +116,11 @@ const TelaMensalidades = {
           </span>
           <span class="mensalidade-valor">${Formato.dinheiro(sit.codigo === "paga" ? m.valor : sit.saldo)}
             ${sit.codigo !== "paga" ? `<small>Registrar pagamento</small>` : `<small>Pago em ${Formato.data(m.pagoEm)}</small>`}</span>
-        </a>`).join("") : `<p class="lista-vazia">Nada neste filtro.</p>`;
+        </a>`).join("") : `<p class="lista-vazia">${buscando ? "Ninguém com esse nome neste mês." : "Nada neste filtro."}</p>`;
     };
     desenharLista();
+    Busca.ligar(this.container.querySelector("#busca-mensalidades"), (v) => { this.busca = v; desenharLista(); });
+    Busca.voltarFoco(this.container, "busca-mensalidades", foco);
     this.container.querySelectorAll("[data-filtro]").forEach((b) => b.addEventListener("click", () => {
       this.filtro = b.dataset.filtro;
       this.container.querySelectorAll("[data-filtro]").forEach((x) => {
