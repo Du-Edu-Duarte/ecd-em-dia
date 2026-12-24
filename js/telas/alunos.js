@@ -164,7 +164,7 @@ const TelaAlunos = {
           ${linha("Valor", `${Formato.dinheiro(a.valor)}${periodo.meses > 1 ? ` a cada ${periodo.meses} meses` : " por mês"}`)}
           ${linha("Vencimento", periodo.meses > 1 ? `Dia ${a.diaVencimento}, a cada ${periodo.meses} meses` : `Todo dia ${a.diaVencimento}`)}
           ${linha("Próxima cobrança", Formato.data(RegrasMensalidades.proximaCobranca(a, Formato.hojeISO())))}
-          ${linha("Último pagamento informado", periodo.meses > 1 ? Formato.data(a.ultimoPagamento) : "")}
+          ${linha("Último pagamento", periodo.meses > 1 ? Formato.data(a.ultimoPagamento) : "")}
           ${linha("Forma de pagamento", forma)}
           ${linha("Lembretes", a.lembretesAtivos === false ? "Desligados" : "Ligados")}
         </dl>
