@@ -163,6 +163,8 @@ const TelaAlunos = {
           ${linha("Plano", plano ? s(RegrasPlanos.nome(plano)) : periodo.meses > 1 ? periodo.rotulo : "")}
           ${linha("Valor", `${Formato.dinheiro(a.valor)}${periodo.meses > 1 ? ` a cada ${periodo.meses} meses` : " por mês"}`)}
           ${linha("Vencimento", periodo.meses > 1 ? `Dia ${a.diaVencimento}, a cada ${periodo.meses} meses` : `Todo dia ${a.diaVencimento}`)}
+          ${linha("Próxima cobrança", Formato.data(RegrasMensalidades.proximaCobranca(a, Formato.hojeISO())))}
+          ${linha("Último pagamento", periodo.meses > 1 ? Formato.data(a.ultimoPagamento) : "")}
           ${linha("Forma de pagamento", forma)}
           ${linha("Lembretes", a.lembretesAtivos === false ? "Desligados" : "Ligados")}
         </dl>
@@ -283,6 +285,11 @@ const TelaAlunos = {
             <input id="dia" type="number" inputmode="numeric" min="1" max="31" step="1" value="${a.diaVencimento || ""}" placeholder="10" required /></label>
         </div>
         <p class="campo-dica">Escolher o plano preenche a cobrança e o valor (dá para mudar o valor, por exemplo, para um desconto). Se o mês não tiver o dia (31 em fevereiro), o vencimento cai no último dia.</p>
+        <div id="bloco-ultimo" class="bloco-ultimo" hidden>
+          <label class="campo"><span>Já pagou este plano antes do cadastro? Data do último pagamento (opcional)</span>
+            <input id="ultimo" type="date" max="${Formato.hojeISO()}" value="${s(a.ultimoPagamento || "")}" /></label>
+          <p class="campo-dica" id="dica-ultimo" aria-live="polite"></p>
+        </div>
 
         <div class="campo-linha">
           <label class="campo"><span>Forma de pagamento na cobrança</span>
@@ -334,8 +341,12 @@ const TelaAlunos = {
         form.querySelector("#valor").value = RegrasAlunos.valorParaCampo(p.valor);
       }
       this.atualizarCalculo();
+      this.atualizarUltimo();
     });
+    ["#periodo", "#dia", "#ultimo"].forEach((id) =>
+      form.querySelector(id).addEventListener("input", () => this.atualizarUltimo()));
     this.atualizarCalculo();
+    this.atualizarUltimo();
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       this.salvar(aluno, e.submitter || form.querySelector('button[type="submit"]'));
@@ -370,6 +381,18 @@ const TelaAlunos = {
     el.textContent = `Treina ${RegrasTurmas.diasPorSemana(turmas)} dias por semana · ${RegrasTurmas.treinosNoMes(turmas, ano, mes)} treinos em ${nomeMes}${aviso ? `. ${aviso}` : ""}`;
   },
 
+  // Plano de mais de um mês: mostra o campo do último pagamento e quando será a próxima cobrança
+  atualizarUltimo() {
+    const v = (id) => this.container.querySelector(id).value;
+    const aluno = { periodo: v("#periodo"), ultimoPagamento: v("#ultimo"), diaVencimento: Number(v("#dia")) || null };
+    this.container.querySelector("#bloco-ultimo").hidden = RegrasPlanos.meses(aluno) === 1;
+    const proxima = RegrasMensalidades.proximaCobranca(aluno, Formato.hojeISO());
+    this.container.querySelector("#dica-ultimo").textContent = proxima
+      ? `Próxima cobrança: ${Formato.data(proxima)}. Até lá o aluno não é cobrado.`
+      : aluno.ultimoPagamento ? "Preencha o dia do vencimento para ver a próxima cobrança."
+        : "Em branco, a primeira cobrança é a do mês de início.";
+  },
+
   lerFormulario() {
     const v = (id) => this.container.querySelector("#" + id).value.trim();
     const turmas = this.turmasMarcadas();
@@ -384,6 +407,7 @@ const TelaAlunos = {
       diaVencimento: diaTexto === "" ? null : Number(diaTexto),
       planoId: v("plano"),
       periodo: v("periodo"),
+      ultimoPagamento: v("periodo") === "mensal" ? "" : v("ultimo"), // só planos de mais de um mês
       formaPreferida: v("forma"),
       turmas: turmas.map((t) => t.id),
       diasPorSemana: RegrasTurmas.diasPorSemana(turmas), // calculado, nunca digitado
@@ -403,7 +427,7 @@ const TelaAlunos = {
 
   async salvar(aluno, botao) {
     const dados = this.lerFormulario();
-    const erro = RegrasAlunos.validar(dados);
+    const erro = RegrasAlunos.validar(dados, Formato.hojeISO());
     if (erro) return this.aviso(erro);
     botao.disabled = true;
     try {

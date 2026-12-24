@@ -69,6 +69,42 @@ const RegrasMensalidades = {
     return { codigo: "aberta", rotulo: "Em aberto", saldo, parcial, dias };
   },
 
+  // De quantos em quantos meses o aluno paga
+  passo(aluno) {
+    return { trimestral: 3, semestral: 6, anual: 12 }[aluno.periodo] || 1;
+  },
+
+  // "2026-12-24" ou "2026-12" -> número do mês, para comparar e somar meses
+  indiceMes(iso) {
+    const [ano, mes] = iso.split("-").map(Number);
+    return ano * 12 + mes;
+  },
+
+  // O último pagamento informado só vale para planos de mais de um mês
+  temPeriodoPago(aluno) {
+    return this.passo(aluno) > 1 && /^\d{4}-\d{2}-\d{2}$/.test(aluno.ultimoPagamento || "");
+  },
+
+  // Mês da primeira cobrança: o de início ou, com o último pagamento informado, o fim do período pago
+  primeiroMes(aluno, inicio) {
+    return this.temPeriodoPago(aluno) ? this.indiceMes(aluno.ultimoPagamento) + this.passo(aluno) : this.indiceMes(inicio);
+  },
+
+  // A mensalidade cai dentro do período que o aluno já pagou? (do mês do pagamento até antes da próxima cobrança)
+  jaCoberta(aluno, competencia) {
+    if (!this.temPeriodoPago(aluno)) return false;
+    const mes = this.indiceMes(competencia);
+    return mes >= this.indiceMes(aluno.ultimoPagamento) && mes < this.primeiroMes(aluno);
+  },
+
+  // Vencimento da próxima cobrança do ciclo, deste mês em diante (só com o último pagamento informado)
+  proximaCobranca(aluno, hoje) {
+    if (!this.temPeriodoPago(aluno) || !aluno.diaVencimento) return "";
+    let mes = this.primeiroMes(aluno);
+    while (mes < this.indiceMes(hoje)) mes += this.passo(aluno);
+    return this.vencimentoEm(Math.floor((mes - 1) / 12), ((mes - 1) % 12) + 1, aluno.diaVencimento);
+  },
+
   /*
    * Quais mensalidades devem existir para um aluno ativo, até hoje.
    * - Começa no mês de início do aluno (ou no mês em que foi cadastrado, se for depois),
@@ -78,14 +114,14 @@ const RegrasMensalidades = {
    * - Vai até o mês atual, e inclui o mês seguinte se ele vence em até 5 dias (para o lembrete D-5).
    * - Plano trimestral, semestral ou anual: uma cobrança a cada 3, 6 ou 12 meses,
    *   contando da primeira (aluno.periodo; sem período, todo mês).
+   * - Se o professor informou o último pagamento desse plano (aluno.ultimoPagamento), a primeira
+   *   cobrança é só depois do período pago (ex.: trimestral pago em novembro volta em fevereiro).
    */
   paraGerar(aluno, hoje, cadastradoEm) {
     if (aluno.status !== "ativo" || !aluno.diaVencimento || !(aluno.valor > 0)) return [];
     const inicio = aluno.inicio || cadastradoEm || hoje;
-    // Mês da primeira cobrança: o mês de início
-    const passo = { trimestral: 3, semestral: 6, anual: 12 }[aluno.periodo] || 1;
-    const [anoIni, mesIni] = inicio.split("-").map(Number);
-    const primeiro = anoIni * 12 + mesIni;
+    const passo = this.passo(aluno);
+    const primeiro = this.primeiroMes(aluno, inicio);
     const base = cadastradoEm && cadastradoEm > inicio ? cadastradoEm : inicio;
     let [ano, mes] = base.split("-").map(Number);
     const [anoHoje, mesHoje] = hoje.split("-").map(Number);
