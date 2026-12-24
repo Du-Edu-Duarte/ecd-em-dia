@@ -35,3 +35,22 @@ test("nome, valor por mês, validação e aviso de frequência", () => {
   assert.deepEqual(P.ordenar([{ vezes: 5, periodo: "anual" }, { vezes: 2, periodo: "mensal" }, { vezes: 4, periodo: "mensal" }])
     .map((x) => P.nome(x)), ["2x por semana · Mensal", "4x por semana · Mensal", "5x por semana · Anual"]);
 });
+
+test("trimestral pago antes do cadastro: não cobra até acabar o período pago", () => {
+  const a = aluno({ periodo: "trimestral", inicio: "2026-12-09", ultimoPagamento: "2026-11-15" });
+  assert.deepEqual(comps({ ...a, ultimoPagamento: "" }, "2026-12-24", "2026-12-09"), ["2026-12"]); // o caso relatado
+  assert.deepEqual(comps(a, "2026-12-24", "2026-12-09"), []);
+  assert.deepEqual(comps(a, "2027-02-04", "2026-12-09"), ["2027-02"]);
+  assert.deepEqual(comps(a, "2027-05-20", "2026-12-09"), ["2027-02", "2027-05"]);
+  assert.equal(M.proximaCobranca(a, "2026-12-24"), "2027-02-10");
+  assert.equal(M.proximaCobranca({ ...a, periodo: "semestral" }, "2026-12-24"), "2027-05-10");
+  assert.equal(M.proximaCobranca({ ...a, ultimoPagamento: "2026-09-02" }, "2026-12-24"), "2026-12-10"); // período acabou: cobra
+  assert.equal(M.proximaCobranca({ ...a, periodo: "anual", ultimoPagamento: "2025-12-31", diaVencimento: 31 }, "2026-12-24"), "2026-12-31");
+});
+
+test("mensalidade dentro do período pago é reconhecida; plano mensal ignora o campo", () => {
+  const a = aluno({ periodo: "trimestral", ultimoPagamento: "2026-11-15" });
+  assert.deepEqual(["2026-10", "2026-11", "2026-12", "2027-01", "2027-02"].map((c) => M.jaCoberta(a, c)), [false, true, true, true, false]);
+  assert.equal(M.jaCoberta({ ...a, periodo: "mensal" }, "2026-12"), false);
+  assert.deepEqual(comps({ ...a, periodo: "mensal", inicio: "2026-12-01" }, "2026-12-24", "2026-12-01"), ["2026-12"]);
+});

@@ -10,7 +10,7 @@
  * Criou um arquivo novo em js/? Coloque também na lista ARQUIVOS e mude a VERSAO.
  * (O teste testes/pwa.test.js avisa se algum arquivo do index.html ficou de fora.)
  */
-const VERSAO = "ecd-em-dia-v5";
+const VERSAO = "ecd-em-dia-v6";
 
 const ARQUIVOS = [
   "./",

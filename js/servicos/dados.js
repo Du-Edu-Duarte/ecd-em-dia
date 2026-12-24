@@ -98,9 +98,11 @@ const Dados = {
       const devidas = RegrasMensalidades.paraGerar(aluno, hoje, cadastradoEm);
       // Mudou o plano (ex.: de mensal para trimestral)? Apaga as mensalidades deste mês em diante
       // que não pertencem mais ao ciclo, desde que nada tenha sido pago nelas.
+      // As que caem no período já pago (último pagamento informado no cadastro) saem mesmo se forem de meses anteriores.
       if (aluno.status === "ativo") {
         const ciclo = new Set(devidas.map((d) => d.competencia));
-        existentes.filter((m) => m.alunoId === aluno.id && m.competencia >= mesAtual && !ciclo.has(m.competencia) && !(m.valorPago > 0))
+        existentes.filter((m) => m.alunoId === aluno.id && !ciclo.has(m.competencia) && !(m.valorPago > 0) &&
+          (m.competencia >= mesAtual || RegrasMensalidades.jaCoberta(aluno, m.competencia)))
           .forEach((m) => { lote.delete(this.colecao("mensalidades").doc(m.id)); mudancas++; });
       }
       devidas.forEach(({ competencia, vencimento }) => {

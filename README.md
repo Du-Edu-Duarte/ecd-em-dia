@@ -135,6 +135,7 @@ O login precisa do `js/firebase-config.js` preenchido. Sem ele, o sistema mostra
 - O professor monta os planos dele: vezes por semana (1x a 7x), período (mensal, trimestral, semestral ou anual) e valor. Ex.: "3x por semana · Trimestral · R$ 420,00".
 - No cadastro do aluno, escolher o plano preenche o período e o valor. Também dá para usar "Sem plano (valor livre)".
 - Aluno trimestral tem uma cobrança a cada 3 meses, semestral a cada 6 e anual a cada 12, contando a partir do mês de início.
+- **Aluno que já tinha pago o plano antes do cadastro:** preencha a "Data do último pagamento" (campo `ultimoPagamento`, aparece só em planos de mais de um mês). A próxima cobrança passa a ser no fim do período pago (trimestral pago em novembro volta em fevereiro), e as mensalidades sem pagamento que caem nesse período são apagadas.
 - Se o aluno está em mais aulas por semana do que o plano permite, a ficha avisa. Regra em `js/regras/planos.js`.
 
 ## Marca do professor (Ajustes > Sua marca e aparência)

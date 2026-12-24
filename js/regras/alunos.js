@@ -77,7 +77,7 @@ const RegrasAlunos = {
   },
 
   // Confere o aluno. Devolve a mensagem de erro, ou "".
-  validar(a) {
+  validar(a, hoje) {
     if (!a.nome || !a.nome.trim()) return "Informe o nome do aluno.";
     if (!a.whatsapp) return "Informe um WhatsApp válido com DDD, por exemplo (11) 91234-5678.";
     if (a.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)) return "E-mail inválido.";
@@ -85,6 +85,8 @@ const RegrasAlunos = {
     if (!(a.valor > 0)) return "Informe o valor, por exemplo 150,00.";
     if (!Number.isInteger(a.diaVencimento) || a.diaVencimento < 1 || a.diaVencimento > 31)
       return "O dia do vencimento precisa ser de 1 a 31.";
+    if (a.ultimoPagamento && !/^\d{4}-\d{2}-\d{2}$/.test(a.ultimoPagamento)) return "Confira a data do último pagamento.";
+    if (a.ultimoPagamento && hoje && a.ultimoPagamento > hoje) return "A data do último pagamento não pode ser no futuro.";
     if (!this.STATUS.some((s) => s.id === a.status)) return "Escolha a situação do aluno.";
     return "";
   },
