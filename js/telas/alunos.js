@@ -285,7 +285,7 @@ const TelaAlunos = {
             <input id="dia" type="number" inputmode="numeric" min="1" max="31" step="1" value="${a.diaVencimento || ""}" placeholder="10" required /></label>
         </div>
         <p class="campo-dica">Escolher o plano preenche a cobrança e o valor (dá para mudar o valor, por exemplo, para um desconto). Se o mês não tiver o dia (31 em fevereiro), o vencimento cai no último dia.</p>
-        <div id="bloco-ultimo" hidden>
+        <div id="bloco-ultimo" class="bloco-ultimo" hidden>
           <label class="campo"><span>Já pagou este plano antes do cadastro? Data do último pagamento (opcional)</span>
             <input id="ultimo" type="date" max="${Formato.hojeISO()}" value="${s(a.ultimoPagamento || "")}" /></label>
           <p class="campo-dica" id="dica-ultimo" aria-live="polite"></p>

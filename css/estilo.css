@@ -2491,3 +2491,6 @@ button.resumo:hover {
     font-size: 13px;
   }
 }
+
+/* Cadastro do aluno: último pagamento e a dica da próxima cobrança logo abaixo */
+.bloco-ultimo .campo-dica { margin: 8px 0 0; }
